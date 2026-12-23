@@ -54,6 +54,11 @@ jobs:
           cd worker/
           # ✅ 修复核心：使用环境变量写入，避免 Shell 解析特殊字符
           printf '%s\n' "$WRANGLER_TOML_CONTENT" > wrangler.toml
+          # Fork-local hardening: keep workers.dev routes off and Workers Logs on
+          # across deploys, even if the BACKEND_TOML secret does not set them.
+          if grep -q '^workers_dev' wrangler.toml; then sed -i 's/^workers_dev.*/workers_dev = false/' wrangler.toml; else sed -i '1i workers_dev = false' wrangler.toml; fi
+          if grep -q '^preview_urls' wrangler.toml; then sed -i 's/^preview_urls.*/preview_urls = false/' wrangler.toml; else sed -i '1i preview_urls = false' wrangler.toml; fi
+          if ! grep -q '^\[observability\]' wrangler.toml; then printf '\n[observability]\nenabled = true\n\n[observability.logs]\nenabled = true\ninvocation_logs = true\n' >> wrangler.toml; fi
           
           pnpm install --no-frozen-lockfile
 
