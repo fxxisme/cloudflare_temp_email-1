@@ -678,10 +678,15 @@ export const handleMailListQuery = async (
     if (!limit || limit < 0 || limit > 100) return c.text(msgs.InvalidLimitMsg, 400);
     if (offset == null || offset == undefined || offset < 0 || offset > MAX_LIST_OFFSET) return c.text(msgs.InvalidOffsetMsg, 400);
     const orderClause = orderBy || 'id desc';
-    const resultsQuery = `${query} order by ${orderClause} limit ? offset ?`;
+    // Deferred join: resolve the page of ids first (index-only scan), then fetch
+    // only those rows. Plain `SELECT * ... LIMIT ? OFFSET ?` reads the full row
+    // (including the raw mail blob) for every skipped row, which is what burned
+    // the D1 rows-read quota and CPU on deep pages.
+    const idQuery = query.replace(/^\s*SELECT\s+\*/i, 'SELECT id');
+    const resultsQuery = `SELECT * FROM (${query}) WHERE id IN (${idQuery} order by ${orderClause} limit ? offset ?) order by ${orderClause}`;
     const simplePagination = c.req.query("pagination") === "simple";
     const { results } = await c.env.DB.prepare(resultsQuery).bind(
-        ...params, simplePagination ? limit + 1 : limit, offset
+        ...params, ...params, simplePagination ? limit + 1 : limit, offset
     ).all();
     const page = simplePagination ? results.slice(0, limit) : results;
     const resolvedResults = await resolveRawEmailList(c.env.DB, page);
