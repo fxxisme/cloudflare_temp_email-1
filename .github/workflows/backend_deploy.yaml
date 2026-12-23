@@ -59,6 +59,10 @@ jobs:
           if grep -q '^workers_dev' wrangler.toml; then sed -i 's/^workers_dev.*/workers_dev = false/' wrangler.toml; else sed -i '1i workers_dev = false' wrangler.toml; fi
           if grep -q '^preview_urls' wrangler.toml; then sed -i 's/^preview_urls.*/preview_urls = false/' wrangler.toml; else sed -i '1i preview_urls = false' wrangler.toml; fi
           if ! grep -q '^\[observability\]' wrangler.toml; then printf '\n[observability]\nenabled = true\n\n[observability.logs]\nenabled = true\ninvocation_logs = true\n' >> wrangler.toml; fi
+          # ADMIN_PASSWORDS and JWT_SECRET live as encrypted Worker secrets in
+          # Cloudflare; strip any plaintext copies from the generated config so
+          # deploys cannot revert them to plain vars.
+          sed -i '/^ADMIN_PASSWORDS[[:space:]]*=/d; /^JWT_SECRET[[:space:]]*=/d' wrangler.toml
           
           pnpm install --no-frozen-lockfile
 
