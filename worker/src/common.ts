@@ -606,6 +606,11 @@ export const deleteAddressWithData = async (
     return true;
 }
 
+// Cap deep pagination: large OFFSET forces D1 to scan (and bill) every skipped row,
+// so an authenticated client paging through the whole table can exhaust the daily
+// rows-read quota. 1000 rows of offset is far beyond normal UI paging.
+export const MAX_LIST_OFFSET = 1000;
+
 export const handleListQuery = async (
     c: Context<HonoCustomType>,
     query: string, countQuery: string, params: string[],
@@ -625,7 +630,7 @@ export const handleListQuery = async (
     if (!limit || limit < 0 || limit > 100) {
         return c.text(msgs.InvalidLimitMsg, 400)
     }
-    if (offset == null || offset == undefined || offset < 0) {
+    if (offset == null || offset == undefined || offset < 0 || offset > MAX_LIST_OFFSET) {
         return c.text(msgs.InvalidOffsetMsg, 400)
     }
     const orderClause = orderBy || 'id desc';
@@ -670,11 +675,16 @@ export const handleMailListQuery = async (
     if (typeof limit === "string") limit = parseInt(limit);
     if (typeof offset === "string") offset = parseInt(offset);
     if (!limit || limit < 0 || limit > 100) return c.text(msgs.InvalidLimitMsg, 400);
-    if (offset == null || offset == undefined || offset < 0) return c.text(msgs.InvalidOffsetMsg, 400);
+    if (offset == null || offset == undefined || offset < 0 || offset > MAX_LIST_OFFSET) return c.text(msgs.InvalidOffsetMsg, 400);
     const orderClause = orderBy || 'id desc';
-    const resultsQuery = `${query} order by ${orderClause} limit ? offset ?`;
+    // Deferred join: resolve the page of ids first (index-only scan), then fetch
+    // only those rows. Plain `SELECT * ... LIMIT ? OFFSET ?` reads the full row
+    // (including the raw mail blob) for every skipped row, which is what burned
+    // the D1 rows-read quota and CPU on deep pages.
+    const idQuery = query.replace(/^\s*SELECT\s+\*/i, 'SELECT id');
+    const resultsQuery = `SELECT * FROM (${query}) WHERE id IN (${idQuery} order by ${orderClause} limit ? offset ?) order by ${orderClause}`;
     const { results } = await c.env.DB.prepare(resultsQuery).bind(
-        ...params, limit, offset
+        ...params, ...params, limit, offset
     ).all();
     const resolvedResults = await resolveRawEmailList(c.env.DB, results);
     const count = offset == 0 ? await c.env.DB.prepare(
