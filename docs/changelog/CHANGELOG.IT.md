@@ -19,6 +19,10 @@
 
 ### Funzionalità
 
+- feat: |Email| Consenti di limitare ogni canale Resend di riserva a specifici domini del mittente.
+- feat: |Email| Limita il saldo iniziale alle caselle collegate e mostra lo stato delle richieste. Eliminando la casella si conserva la richiesta e si disattiva l’invio.
+- feat: |Email| Salva e riutilizza modelli di email personalizzati in questo browser per ciascuna casella di posta (#790).
+- feat: |Web Push| Ricevi notifiche per le nuove email anche a pagina chiusa.
 - feat: |Email| Aggiunge un controllo IA facoltativo per bloccare gli invii abusivi. Le email di verifica del sistema rientrano nel limite globale senza scalare il saldo dell’indirizzo mittente.
 - feat: |Email| Aggiunge un canale di riserva facoltativo tramite Resend o SMTP e un menu a discesa a selezione multipla per i mittenti di verifica di riserva. Invia le email di verifica nella lingua dell’utente.
 - feat: |i18n| Aggiungere il vietnamita (`vi`) all’interfaccia, ai messaggi del Worker, a Telegram e ai riepiloghi e alle traduzioni delle email con IA.
@@ -31,6 +35,19 @@
 
 ### Correzioni di bug
 
+- fix: |Telegram| Quando un utente blocca o sblocca il bot, il cambio di stato viene confermato senza inviare messaggi, evitando errori e nuovi tentativi di consegna del webhook.
+- fix: |Inoltro di posta| Se una destinazione di `FORWARD_ADDRESS_LIST` non riesce (ad esempio perché non è verificata), l’inoltro prosegue verso gli altri indirizzi.
+- fix: |Frontend| Il menu delle lingue resta accessibile quando è visibile un avviso del sito.
+- fix: |Frontend| I testi dei link e gli URL lunghi estratti dall’IA vanno a capo nella vista mobile dei messaggi.
+- fix: |Frontend| Se un modulo del frontend non si carica dopo la distribuzione, la pagina corrente viene ricaricata dopo 1, 3 e 8 secondi dal primo errore, al massimo tre volte al minuto.
+- fix: |Frontend| Cloudflare Pages restituisce HTTP 404 per i file mancanti in `/assets/`.
+- fix: |Amministrazione| Evita richieste duplicate quando si cambia tipo o si cercano codici di riscatto dalla seconda pagina in poi.
+- fix: |Email| Registra il motivo per cui `/user_api/verify_code` rifiuta una richiesta con HTTP 400.
+- fix: |Email| Registra il motivo per cui `/api/new_address` rifiuta una richiesta con HTTP 400.
+- fix: |Email| Se il caricamento dei crediti di invio non riesce, è ancora possibile eliminare i modelli locali e riprovare in entrambe le interfacce.
+- fix: |Email| Caricamento separato dei crediti di invio per mantenere accessibile la posta in arrivo prima della migrazione dello stato di approvazione.
+- fix: |Web Push| La mancata revoca delle notifiche non impedisce più di uscire dalla casella. La mini app di Telegram nasconde le impostazioni Web Push e mantiene gli abbonamenti del browser quando si scollega una casella.
+- fix: |Frontend| All’apertura della pagina di invio non vengono più riutilizzate le credenziali scadute dell’account. La sessione della casella di posta resta attiva.
 - fix: |Frontend| Aggiornare Turnstile se la creazione della casella di posta non riesce e attendere un nuovo token prima di riprovare.
 - fix: |IMAP Proxy| Inviare durante STARTTLS l'intera catena di certificati di `imap_tls_cert` e non solo il certificato foglia, così i client non falliscono più con "unable to get local issuer certificate" quando si usa un PEM fullchain.
 - fix: |Autenticazione| Applicare il limite di richieste per IP configurato agli accessi con password alle caselle di posta e agli account utente e confrontare le password in tempo costante. Il confronto a tempo costante si applica anche alle password di amministrazione e di accesso al sito.

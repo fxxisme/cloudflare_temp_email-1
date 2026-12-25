@@ -19,6 +19,10 @@
 
 ### Novedades
 
+- feat: |Correo| Permitir que cada canal de respaldo de Resend se limite a determinados dominios del remitente.
+- feat: |Correo| Permite limitar el saldo inicial a buzones vinculados y ver el estado de revisión. Al eliminar el buzón se conserva la solicitud y se desactiva el envío.
+- feat: |Correo| Guarda y reutiliza plantillas de correo personalizadas en este navegador para cada buzón (#790).
+- feat: |Web Push| Recibe avisos de correo nuevo incluso con la página cerrada.
 - feat: |Email| Añade un control opcional con IA para bloquear envíos abusivos. Los correos de verificación del sistema cuentan para el límite global sin descontar saldo de la dirección remitente.
 - feat: |Email| Añade un canal de respaldo opcional con Resend o SMTP y una lista desplegable de selección múltiple para los remitentes de verificación de respaldo. Envía los correos de verificación en el idioma del usuario.
 - feat: |i18n| Añadir vietnamita (`vi`) a la interfaz, los mensajes del Worker, Telegram y los resúmenes y traducciones de correos con IA.
@@ -31,6 +35,19 @@
 
 ### Correcciones de errores
 
+- fix: |Telegram| Al bloquear o desbloquear el bot, se confirma el cambio de estado sin enviar mensajes al usuario para evitar errores y reintentos del webhook.
+- fix: |Reenvío de correos| Si falla un destino de `FORWARD_ADDRESS_LIST` (por ejemplo, porque no está verificado), se sigue reenviando a las demás direcciones.
+- fix: |Frontend| Evita que el aviso del sitio tape el menú de idiomas.
+- fix: |Frontend| Los textos de enlaces y las URL largas que extrae la IA se ajustan a varias líneas al leer correos en el móvil.
+- fix: |Frontend| Si un módulo de la interfaz no se carga tras el despliegue, se vuelve a cargar la página actual a los 1, 3 y 8 segundos del primer fallo, hasta tres veces por minuto.
+- fix: |Frontend| Cloudflare Pages devuelve HTTP 404 para los archivos que no existen en `/assets/`.
+- fix: |Administración| Evita solicitudes duplicadas al cambiar de tipo o buscar códigos de canje a partir de la segunda página.
+- fix: |Correo| Registrar el motivo por el que `/user_api/verify_code` rechaza una solicitud con HTTP 400.
+- fix: |Correo| Registrar el motivo por el que `/api/new_address` rechaza una solicitud con HTTP 400.
+- fix: |Correo| Si falla la carga de los créditos de envío, se pueden eliminar las plantillas locales y volver a intentarlo en ambas interfaces.
+- fix: |Correo| Consultar los créditos de envío por separado para poder abrir la bandeja de entrada antes de migrar el estado de aprobación.
+- fix: |Web Push| Un fallo al cancelar las notificaciones ya no impide cerrar la sesión del buzón. La miniaplicación de Telegram oculta los ajustes de Web Push y mantiene las suscripciones del navegador al desvincular un buzón.
+- fix: |Frontend| Al abrir «Enviar correo», no se vuelven a usar las credenciales de cuenta caducadas y se mantiene la sesión del buzón.
 - fix: |Frontend| Actualizar Turnstile si falla la creación del buzón y esperar un nuevo token antes de volver a intentarlo.
 - fix: |Proxy IMAP| Enviar en STARTTLS la cadena de certificados completa de `imap_tls_cert` y no solo el certificado final, para que los clientes ya no fallen con «unable to get local issuer certificate» al usar un PEM fullchain.
 - fix: |Autenticación| Aplicar el límite de solicitudes por IP configurado al inicio de sesión con contraseña de buzones y cuentas de usuario y comparar las contraseñas en tiempo constante. La comparación en tiempo constante también se aplica a las contraseñas de administración y de acceso al sitio.
